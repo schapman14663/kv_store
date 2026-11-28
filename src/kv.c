@@ -38,8 +38,6 @@ static kv_t *kv_resize(kv_t *db) {
 
   // Probably room to fine tune this, but generally want
   // to not double the store unneccesasrily.
-  // TODO: fine tune capacity fluctuation, store should
-  // have room to shrink if needed.
 
   if (db->count > db->tombstone_count) {
     db->capacity = old_cap * 2;
