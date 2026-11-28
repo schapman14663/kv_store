@@ -3,8 +3,9 @@
 #include <string.h>
 
 static const char TOMBSTONE;
-static const float upper_threshold = 0.9;
-static const float lower_threshold = upper_threshold / 2;
+static const int minimum_db_size = 8;
+static const float upper_threshold = 0.7;
+static const float lower_threshold = 0.2;
 // fn hash
 // params:
 //   - val: character pointer for a value we
@@ -41,12 +42,16 @@ static kv_t *kv_resize(kv_t *db) {
   // Probably room to fine tune this, but generally want
   // to not double the store unneccesasrily.
 
-  if (db->count > db->tombstone_count) {
+  if (db->count >= upper_threshold * db->capacity) {
     db->capacity = old_cap * 2;
-  } else if (db->count < (2 * db->tombstone_count)) {
+  } else if (db->count <= lower_threshold * db->capacity) {
     db->capacity = old_cap / 2;
   } else {
     db->capacity = old_cap;
+  }
+
+  if (db->capacity < minimum_db_size) {
+    db->capacity = minimum_db_size;
   }
 
   db->entries = calloc(db->capacity, sizeof(kv_entry_t));
@@ -66,7 +71,7 @@ static kv_t *kv_resize(kv_t *db) {
     if (entry->key && entry->key != &TOMBSTONE) {
       size_t new_idx = hash(entry->key, db->capacity);
       for (size_t j = 0; j < db->capacity; j++) {
-        size_t realloc_idx = (new_idx + j) % db->capacity;
+        size_t realloc_idx = ((new_idx + j) & (db->capacity - 1));
 
         kv_entry_t *new_entry = &db->entries[realloc_idx];
 
@@ -207,15 +212,13 @@ int kv_delete(kv_t *db, const char *key) {
       db->tombstone_count++;
       entry->key = (char *)&TOMBSTONE;
       entry->value = NULL;
+      if (db->count < lower_threshold * db->capacity) {
+        kv_resize(db);
+      }
       return 0;
     }
 
     if (!entry->key) {
-      return -1;
-    }
-  }
-  if (db->count < lower_threshold * db->count) {
-    if (!kv_resize(db)) {
       return -1;
     }
   }
@@ -257,14 +260,18 @@ kv_t *kv_init(size_t capacity) {
     return NULL;
 
   // Force capacity into a power of 2
-  capacity--;
-  capacity |= capacity >> 1;
-  capacity |= capacity >> 2;
-  capacity |= capacity >> 4;
-  capacity |= capacity >> 8;
-  capacity |= capacity >> 16;
-  capacity++;
-
+  if (capacity < minimum_db_size) {
+    capacity = minimum_db_size;
+  } else {
+    capacity--;
+    capacity |= capacity >> 1;
+    capacity |= capacity >> 2;
+    capacity |= capacity >> 4;
+    capacity |= capacity >> 8;
+    capacity |= capacity >> 16;
+    capacity |= capacity >> 32;
+    capacity++;
+  }
   kv_t *table = malloc(sizeof(kv_t));
   if (table == NULL) {
     return NULL;
