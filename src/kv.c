@@ -13,17 +13,14 @@ static const float lower_threshold = 0.2;
 //   - capacity: the size of the database
 // returns: a number that is smaller than the
 // size of the database
-// TODO: Change how hashing function works
+// djb2 hashing
 size_t hash(const char *val, size_t capacity) {
-  size_t hash = 0x01928465deadbeef;
+  size_t hash = 5381;
+  const unsigned char *str = (const unsigned char *)val;
+  unsigned int c;
 
-  while (*val) {
-
-    hash ^= *val;
-    hash = hash << 8;
-    hash += *val;
-
-    val++;
+  while ((c = *str++)) {
+    hash = ((hash << 5) + hash) + c;
   }
   // bitwise replacement for % operation that works
   // now that the capacity is always a power of 2
@@ -44,7 +41,8 @@ static kv_t *kv_resize(kv_t *db) {
 
   if (db->count >= upper_threshold * db->capacity) {
     db->capacity = old_cap * 2;
-  } else if (db->count <= lower_threshold * db->capacity) {
+  } else if ((db->count <= lower_threshold * db->capacity) &&
+             db->capacity > minimum_db_size) {
     db->capacity = old_cap / 2;
   } else {
     db->capacity = old_cap;
@@ -212,7 +210,8 @@ int kv_delete(kv_t *db, const char *key) {
       db->tombstone_count++;
       entry->key = (char *)&TOMBSTONE;
       entry->value = NULL;
-      if (db->count < lower_threshold * db->capacity) {
+      if ((db->count < lower_threshold * db->capacity) &&
+          db->capacity > minimum_db_size) {
         kv_resize(db);
       }
       return 0;
