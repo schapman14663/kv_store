@@ -1,11 +1,11 @@
 # kv_store
 A Key-Value Store written in C
 
+
+
 TODO:
 - [ ] Update this README.
 - [ ] Change the Hashing Function
-
-
 
 Expected features:
 
@@ -21,4 +21,4 @@ Additionally:
 
 - [ x ] Automatically reallocates it size when near full
 capacity.
-
+- [ x ] Capacity is forced to be a power of 2 no matter what.

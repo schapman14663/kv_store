@@ -3,6 +3,8 @@
 #include <string.h>
 
 static const char TOMBSTONE;
+static const float upper_threshold = 0.9;
+static const float lower_threshold = upper_threshold / 2;
 // fn hash
 // params:
 //   - val: character pointer for a value we
@@ -93,7 +95,7 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     return -1;
 
   // resize database when approaching max capacity
-  if ((db->count + db->tombstone_count) >= 0.9 * db->capacity) {
+  if ((db->count + db->tombstone_count) >= upper_threshold * db->capacity) {
     if (!kv_resize(db)) {
       return -1;
     }
@@ -209,6 +211,11 @@ int kv_delete(kv_t *db, const char *key) {
     }
 
     if (!entry->key) {
+      return -1;
+    }
+  }
+  if (db->count < lower_threshold * db->count) {
+    if (!kv_resize(db)) {
       return -1;
     }
   }
