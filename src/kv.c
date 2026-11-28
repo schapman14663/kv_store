@@ -22,7 +22,9 @@ size_t hash(const char *val, size_t capacity) {
 
     val++;
   }
-  return hash % capacity;
+  // bitwise replacement for % operation that works
+  // now that the capacity is always a power of 2
+  return (hash & (capacity - 1));
 }
 
 // fn kv_resize
@@ -248,6 +250,15 @@ int kv_free(kv_t *db) {
 kv_t *kv_init(size_t capacity) {
   if (capacity == 0)
     return NULL;
+
+  // Force capacity into a power of 2
+  capacity--;
+  capacity |= capacity >> 1;
+  capacity |= capacity >> 2;
+  capacity |= capacity >> 4;
+  capacity |= capacity >> 8;
+  capacity |= capacity >> 16;
+  capacity++;
 
   kv_t *table = malloc(sizeof(kv_t));
   if (table == NULL) {
