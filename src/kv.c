@@ -3,7 +3,7 @@
 #include <string.h>
 
 static const char TOMBSTONE;
-static const int minimum_db_size = 8;
+static const int minimum_db_capacity = 8;
 static const float upper_threshold = 0.7;
 static const float lower_threshold = 0.2;
 // fn hash
@@ -42,14 +42,14 @@ static kv_t *kv_resize(kv_t *db) {
   if (db->count >= upper_threshold * db->capacity) {
     db->capacity = old_cap * 2;
   } else if ((db->count <= lower_threshold * db->capacity) &&
-             db->capacity > minimum_db_size) {
+             db->capacity > minimum_db_capacity) {
     db->capacity = old_cap / 2;
   } else {
     db->capacity = old_cap;
   }
 
-  if (db->capacity < minimum_db_size) {
-    db->capacity = minimum_db_size;
+  if (db->capacity < minimum_db_capacity) {
+    db->capacity = minimum_db_capacity;
   }
 
   db->entries = calloc(db->capacity, sizeof(kv_entry_t));
@@ -211,7 +211,7 @@ int kv_delete(kv_t *db, const char *key) {
       entry->key = (char *)&TOMBSTONE;
       entry->value = NULL;
       if ((db->count < lower_threshold * db->capacity) &&
-          db->capacity > minimum_db_size) {
+          db->capacity > minimum_db_capacity) {
         kv_resize(db);
       }
       return 0;
@@ -259,8 +259,8 @@ kv_t *kv_init(size_t capacity) {
     return NULL;
 
   // Force capacity into a power of 2
-  if (capacity < minimum_db_size) {
-    capacity = minimum_db_size;
+  if (capacity < minimum_db_capacity) {
+    capacity = minimum_db_capacity;
   } else {
     capacity--;
     capacity |= capacity >> 1;

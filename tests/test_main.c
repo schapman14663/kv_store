@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 int main() {
-  kv_t *table = kv_init(10);
+  kv_t *table = kv_init(0.5);
   printf("%p\n", table);
   printf("%ld\n", table->capacity);
 
