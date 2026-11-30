@@ -1,8 +1,15 @@
+#include "unity/unity.h"
 #include <kv.h>
 #include <stdio.h>
+#include <test_kv.h>
+
+void setUp() {}
+
+void tearDown() {}
 
 int main() {
-  kv_t *table = kv_init(0.5);
+  test_kv_init();
+  kv_t *table = kv_init(1);
   printf("%p\n", table);
   printf("%ld\n", table->capacity);
 
