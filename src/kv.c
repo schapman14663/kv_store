@@ -1,4 +1,5 @@
 #include <kv.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -255,8 +256,9 @@ int kv_free(kv_t *db) {
 //   of the database.
 // returns: a database
 kv_t *kv_init(size_t capacity) {
-  if (capacity == 0)
+  if (capacity == 0 || capacity > (SIZE_MAX >> 1) + 1) {
     return NULL;
+  }
 
   // Force capacity into a power of 2
   if (capacity < minimum_db_capacity) {
@@ -271,6 +273,7 @@ kv_t *kv_init(size_t capacity) {
     capacity |= capacity >> 32;
     capacity++;
   }
+
   kv_t *table = malloc(sizeof(kv_t));
   if (table == NULL) {
     return NULL;

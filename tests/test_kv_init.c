@@ -42,5 +42,4 @@ void test_kv_init(void) {
     TEST_ASSERT_NULL(test_table->entries[0].value);
     kv_free(test_table);
   }
-  // test non-int value passing to kv_init
 }

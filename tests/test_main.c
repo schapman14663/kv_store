@@ -8,8 +8,10 @@ void setUp() {}
 void tearDown() {}
 
 int main() {
+
   test_kv_init();
-  kv_t *table = kv_init(1);
+
+  kv_t *table = kv_init(10);
   printf("%p\n", table);
   printf("%ld\n", table->capacity);
 
