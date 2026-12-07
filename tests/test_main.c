@@ -1,4 +1,5 @@
 #include "unity/unity.h"
+#include "unity/unity_internals.h"
 #include <kv.h>
 #include <stdio.h>
 #include <test_kv.h>
@@ -9,7 +10,7 @@ void tearDown() {}
 
 int main() {
 
-  test_kv_init();
+  RUN_TEST(test_kv_init);
 
   kv_t *table = kv_init(10);
   printf("%p\n", table);
