@@ -11,6 +11,7 @@ void tearDown() {}
 int main() {
 
   RUN_TEST(test_kv_init);
+  RUN_TEST(test_kv_put);
 
   kv_t *table = kv_init(10);
   printf("%p\n", table);
