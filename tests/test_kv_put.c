@@ -57,14 +57,14 @@ void test_kv_put() {
   TEST_ASSERT_EQUAL_UINT64(1, test_table->tombstone_count);
 
   // tombstone reuse test
-  kv_put(test_table, "c", "slot reused");
+  kv_put(test_table, "ab", "slot reused");
 
-  TEST_ASSERT_EQUAL_STRING("slot reused", kv_get(test_table, "c"));
+  TEST_ASSERT_EQUAL_STRING("slot reused", kv_get(test_table, "ab"));
   TEST_ASSERT_EQUAL_UINT64(5, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
 
   // resize testing
-  kv_delete(test_table, "c");
+  kv_delete(test_table, "ab");
 
   TEST_ASSERT_EQUAL_UINT64(4, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(1, test_table->tombstone_count);
@@ -74,6 +74,13 @@ void test_kv_put() {
   kv_put(test_table, "Fill", "Up");
 
   TEST_ASSERT_EQUAL_STRING("now", kv_get(test_table, "resize"));
+  TEST_ASSERT_EQUAL_STRING("FOREVER", kv_get(test_table, "MEGABYTE"));
+  TEST_ASSERT_EQUAL_STRING("Up", kv_get(test_table, "Fill"));
+  TEST_ASSERT_EQUAL_STRING("TEST_VALUE", kv_get(test_table, ""));
+  TEST_ASSERT_EQUAL_STRING("", kv_get(test_table, "TEST_KEY"));
+  TEST_ASSERT_EQUAL_STRING(deep_val, kv_get(test_table, "deep_key"));
+  TEST_ASSERT_EQUAL_STRING("This just got overwritten",
+                           kv_get(test_table, "bA"));
   TEST_ASSERT_EQUAL_UINT64(7, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
   TEST_ASSERT_EQUAL_UINT64(16, test_table->capacity);
