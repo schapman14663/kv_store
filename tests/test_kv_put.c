@@ -56,7 +56,27 @@ void test_kv_put() {
   TEST_ASSERT_EQUAL_UINT64(4, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(1, test_table->tombstone_count);
 
-  // TODO: resize testing
+  // tombstone reuse test
+  kv_put(test_table, "c", "slot reused");
+
+  TEST_ASSERT_EQUAL_STRING("slot reused", kv_get(test_table, "c"));
+  TEST_ASSERT_EQUAL_UINT64(5, test_table->count);
+  TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
+
+  // resize testing
+  kv_delete(test_table, "c");
+
+  TEST_ASSERT_EQUAL_UINT64(4, test_table->count);
+  TEST_ASSERT_EQUAL_UINT64(1, test_table->tombstone_count);
+
+  kv_put(test_table, "resize", "now");
+  kv_put(test_table, "MEGABYTE", "FOREVER");
+  kv_put(test_table, "Fill", "Up");
+
+  TEST_ASSERT_EQUAL_STRING("now", kv_get(test_table, "resize"));
+  TEST_ASSERT_EQUAL_UINT64(7, test_table->count);
+  TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
+  TEST_ASSERT_EQUAL_UINT64(16, test_table->capacity);
 
   kv_free(test_table);
 }
