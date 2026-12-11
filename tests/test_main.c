@@ -12,6 +12,7 @@ int main() {
 
   RUN_TEST(test_kv_init);
   RUN_TEST(test_kv_put);
+  RUN_TEST(test_kv_get);
 
   kv_t *table = kv_init(10);
   printf("%p\n", table);

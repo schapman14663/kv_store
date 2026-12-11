@@ -3,5 +3,6 @@
 
 void test_kv_init(void);
 void test_kv_put(void);
+void test_kv_get(void);
 
 #endif
