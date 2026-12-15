@@ -50,7 +50,28 @@ void test_kv_delete(void) {
   TEST_ASSERT_EQUAL_INT64(0, kv_delete(test_table, ""));
 
   // TODO: test: input a cluster (keys "ab", "bA", "c "), delete "bA" and make
-  // sure kv_get kV_delete both still work on "c ".
+  // sure kv_get kv_delete both still work on "c ".
+  kv_put(test_table, "ab", "cluster_test_1");
+  kv_put(test_table, "aB", "cluster_test_2");
+  kv_put(test_table, "c ", "cluster_test_3");
+  kv_delete(test_table, "aB");
+
+  TEST_ASSERT_EQUAL_STRING("cluster_test_1", kv_get(test_table, "ab"));
+  TEST_ASSERT_EQUAL_INT64(15, test_table->count);
+  TEST_ASSERT_EQUAL_INT64(3, test_table->tombstone_count);
+
+  TEST_ASSERT_EQUAL_STRING("cluster_test_3", kv_get(test_table, "c "));
+  TEST_ASSERT_EQUAL_INT64(15, test_table->count);
+  TEST_ASSERT_EQUAL_INT64(3, test_table->tombstone_count);
+
+  TEST_ASSERT_EQUAL_INT64(0, kv_delete(test_table, "ab"));
+  TEST_ASSERT_EQUAL_INT64(14, test_table->count);
+  TEST_ASSERT_EQUAL_INT64(4, test_table->tombstone_count);
+
+  TEST_ASSERT_EQUAL_INT64(0, kv_delete(test_table, "c "));
+  TEST_ASSERT_EQUAL_INT64(13, test_table->count);
+  TEST_ASSERT_EQUAL_INT64(5, test_table->tombstone_count);
+
   //
   // TODO: test: input a pair that have matching hashes that loop round from
   // capacity - 1 to entry[0] then delete the key at entry[0] to ensure probing
