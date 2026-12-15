@@ -1,11 +1,12 @@
 #ifndef KV_H
 #define KV_H
 
+#include "helper_funcs.h"
 #include <stdlib.h>
 
 typedef struct {
-  char *key;
-  char *value;
+  string_slice_t *key;
+  string_slice_t *value;
 } kv_entry_t;
 
 typedef struct {

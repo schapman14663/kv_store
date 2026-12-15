@@ -1,3 +1,4 @@
+#include "helper_funcs.h"
 #include <kv.h>
 #include <stdint.h>
 #include <stdlib.h>
