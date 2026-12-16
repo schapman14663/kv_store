@@ -49,8 +49,7 @@ void test_kv_delete(void) {
   TEST_ASSERT_EQUAL_STRING("empty string", kv_get(test_table, ""));
   TEST_ASSERT_EQUAL_INT64(0, kv_delete(test_table, ""));
 
-  // TODO: test: input a cluster (keys "ab", "bA", "c "), delete "bA" and make
-  // sure kv_get kv_delete both still work on "c ".
+  // test clusters input
   kv_put(test_table, "ab", "cluster_test_1");
   kv_put(test_table, "aB", "cluster_test_2");
   kv_put(test_table, "c ", "cluster_test_3");
@@ -76,6 +75,7 @@ void test_kv_delete(void) {
   // TODO: test: input a pair that have matching hashes that loop round from
   // capacity - 1 to entry[0] then delete the key at entry[0] to ensure probing
   // wraps round
+  //
   //
   // TODO: test: test like in kv_get for "full" table
   //

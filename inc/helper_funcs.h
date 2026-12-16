@@ -8,4 +8,7 @@ typedef struct StringSlice {
   size_t length;
 } string_slice_t;
 
+string_slice_t convert_string(const char *string);
+string_slice_t copy_string(const char *string);
+
 #endif
