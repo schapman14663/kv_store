@@ -1,12 +1,19 @@
 #include "helper_funcs.h"
 #include <string.h>
 
+int slice_len(const char *string) {
+  int len = 0;
+  while (*string++ != '\0') {
+    len++;
+  }
+  return len;
+}
 string_slice_t convert_string(const char *string) {
   if (string == NULL) {
     return (string_slice_t){.data = NULL, .length = 0};
   }
 
-  return (string_slice_t){.data = string, .length = strlen(string)};
+  return (string_slice_t){.data = string, .length = slice_len(string)};
 }
 
 string_slice_t copy_string(const char *string) {
