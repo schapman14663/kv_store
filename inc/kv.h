@@ -5,8 +5,8 @@
 #include <stdlib.h>
 
 typedef struct {
-  string_slice_t *key;
-  string_slice_t *value;
+  string_slice_t key;
+  string_slice_t value;
 } kv_entry_t;
 
 typedef struct {
@@ -18,7 +18,7 @@ typedef struct {
 
 kv_t *kv_init(size_t capacity);
 int kv_put(kv_t *db, const char *key, const char *value);
-char *kv_get(kv_t *db, const char *key);
+string_slice_t kv_get(kv_t *db, const char *key);
 int kv_delete(kv_t *db, const char *key);
 int kv_free(kv_t *db);
 
