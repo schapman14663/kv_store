@@ -1,6 +1,7 @@
 #ifndef KV_H
 #define KV_H
 
+#include "helper_funcs.h"
 #include <stdlib.h>
 
 typedef struct {
