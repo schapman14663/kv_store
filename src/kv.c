@@ -106,7 +106,7 @@ int kv_put(kv_t *db, const char *key, const char *value) {
   }
 
   string_slice_t slice_key = convert_string(key);
-  size_t idx = hash(key, db->capacity);
+  size_t idx = hash(slice_key, db->capacity);
 
   kv_entry_t *target = NULL;
 
@@ -124,16 +124,20 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     // if key already set, update value
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
         !string_compare(key, entry->key)) {
-      char *new_value = strdup(value);
-      if (!new_value)
+      string_slice_t new_value = copy_string(value);
+      if (new_value.data == NULL || new_value.length == 0) {
         return -1;
-      free(entry->value);
-      entry->value = new_value;
+      }
+      // TODO: check how to free these string slices
+      free(entry->value.data);
+      free(entry->value.length);
+      entry->value.data = new_value.data;
+      entry->value.length = new_value.length;
       return 0;
     }
 
     // arrive in slot that is empty
-    if (!entry->key) {
+    if (entry->key.data == NULL || entry->key.length) {
       if (!target) {
         target = entry;
       }
@@ -142,14 +146,16 @@ int kv_put(kv_t *db, const char *key, const char *value) {
   }
 
   if (target) {
-    char *new_key = strdup(key);
-    char *new_value = strdup(value);
-    if (!new_key || !new_value) {
+    string_slice_t new_key = copy_string(key);
+    string_slice_t new_value = copy_string(value);
+    if (new_key.data == NULL || new_key.length == 0 || new_value.data == NULL ||
+        new_value.length == 0) {
+      // TODO: check how to actually free this
       free(new_key);
       free(new_value);
       return -1;
     }
-    if (target->key == (char *)&TOMBSTONE) {
+    if (target->key.data == (char *)&TOMBSTONE) {
       db->tombstone_count--;
     }
     target->key = new_key;
@@ -172,7 +178,8 @@ string_slice_t kv_get(kv_t *db, const char *key) {
   if (!db || !key)
     return null_entry;
 
-  size_t start_idx = hash(key, db->capacity);
+  string_slice_t slice_key = convert_string(key);
+  size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
 
@@ -202,7 +209,8 @@ int kv_delete(kv_t *db, const char *key) {
   if (!db || !key)
     return -1;
 
-  size_t start_idx = hash(key, db->capacity);
+  string_slice_t slice_key = convert_string(key);
+  size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
 
@@ -210,7 +218,7 @@ int kv_delete(kv_t *db, const char *key) {
     kv_entry_t *entry = &db->entries[real_idx];
 
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
-        !strcmp(entry->key.data, key)) {
+        string_compare(key, entry->key.data) != 0) {
       free(entry->key);
       free(entry->value);
       db->count--;
