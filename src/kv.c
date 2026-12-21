@@ -123,21 +123,19 @@ int kv_put(kv_t *db, const char *key, const char *value) {
 
     // if key already set, update value
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
-        !string_compare(key, entry->key)) {
+        !string_compare(slice_key, entry->key)) {
       string_slice_t new_value = copy_string(value);
       if (new_value.data == NULL || new_value.length == 0) {
         return -1;
       }
       // TODO: check how to free these string slices
-      free(entry->value.data);
-      free(entry->value.length);
-      entry->value.data = new_value.data;
-      entry->value.length = new_value.length;
+      string_free(&entry->value);
+      entry->value = new_value;
       return 0;
     }
 
     // arrive in slot that is empty
-    if (entry->key.data == NULL || entry->key.length) {
+    if (entry->key.data == NULL) {
       if (!target) {
         target = entry;
       }
@@ -151,8 +149,8 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     if (new_key.data == NULL || new_key.length == 0 || new_value.data == NULL ||
         new_value.length == 0) {
       // TODO: check how to actually free this
-      free(new_key);
-      free(new_value);
+      string_free(&new_key);
+      string_free(&new_value);
       return -1;
     }
     if (target->key.data == (char *)&TOMBSTONE) {
@@ -188,7 +186,7 @@ string_slice_t kv_get(kv_t *db, const char *key) {
     kv_entry_t *entry = &db->entries[real_idx];
 
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
-        !strcmp(entry->key.data, key)) {
+        string_compare(slice_key, entry->key) == 0) {
       return entry->value;
     }
 
@@ -218,9 +216,9 @@ int kv_delete(kv_t *db, const char *key) {
     kv_entry_t *entry = &db->entries[real_idx];
 
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
-        string_compare(key, entry->key.data) != 0) {
-      free(entry->key);
-      free(entry->value);
+        string_compare(slice_key, entry->key) == 0) {
+      string_free(&entry->key);
+      string_free(&entry->value);
       db->count--;
       db->tombstone_count++;
       entry->key.data = (char *)&TOMBSTONE;
@@ -234,7 +232,7 @@ int kv_delete(kv_t *db, const char *key) {
       return 0;
     }
 
-    if (entry->key.data == NULL || entry->key.length == 0) {
+    if (entry->key.data == NULL) {
       return -1;
     }
   }
@@ -253,11 +251,13 @@ int kv_free(kv_t *db) {
 
     kv_entry_t *entry = &db->entries[i];
 
-    if (entry->key && entry->key != &TOMBSTONE) {
-      free(entry->value);
-      free(entry->key);
-      entry->value = NULL;
-      entry->key = NULL;
+    if (entry->key.data && entry->key.data != &TOMBSTONE) {
+      string_free(&entry->value);
+      string_free(&entry->key);
+      entry->value.data = NULL;
+      entry->value.length = 0;
+      entry->key.data = NULL;
+      entry->key.length = 0;
       db->count--;
     }
   }

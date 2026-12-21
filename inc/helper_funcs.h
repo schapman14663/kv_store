@@ -10,5 +10,7 @@ typedef struct StringSlice {
 
 string_slice_t convert_string(const char *string);
 string_slice_t copy_string(const char *string);
+int string_compare(string_slice_t str, string_slice_t entry);
+void string_free(string_slice_t *str);
 
 #endif
