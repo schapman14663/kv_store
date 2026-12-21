@@ -7,6 +7,36 @@
       "-Iinc",
       "-c",
       "-o",
+      "obj/main.o",
+      "src/main.c"
+    ],
+    "directory": "/Users/simonchapman/Coding/kv_store",
+    "file": "/Users/simonchapman/Coding/kv_store/src/main.c",
+    "output": "/Users/simonchapman/Coding/kv_store/obj/main.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-Iinc",
+      "-c",
+      "-o",
+      "obj/helper_funcs.o",
+      "src/helper_funcs.c"
+    ],
+    "directory": "/Users/simonchapman/Coding/kv_store",
+    "file": "/Users/simonchapman/Coding/kv_store/src/helper_funcs.c",
+    "output": "/Users/simonchapman/Coding/kv_store/obj/helper_funcs.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-Iinc",
+      "-c",
+      "-o",
       "obj/kv.o",
       "src/kv.c"
     ],

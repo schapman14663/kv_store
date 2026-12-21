@@ -1,4 +1,5 @@
-#include <kv.h>
+#include "kv.h"
+#include "helper_funcs.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,12 +16,11 @@ static const float lower_threshold = 0.2;
 // returns: a number that is smaller than the
 // size of the database
 // djb2 hashing
-size_t hash(const char *val, size_t capacity) {
+size_t hash(const string_slice_t val, size_t capacity) {
   size_t hash = 5381;
-  const unsigned char *str = (const unsigned char *)val;
-  unsigned int c;
 
-  while ((c = *str++)) {
+  for (size_t i = 0; i < val.length; i++) {
+    unsigned char c = (unsigned char)val.data[i];
     hash = ((hash << 5) + hash) + c;
   }
   // bitwise replacement for % operation that works
@@ -67,14 +67,14 @@ static kv_t *kv_resize(kv_t *db) {
     kv_entry_t *entry = &old_table[i];
 
     // make sure we are only rehashing actual entries
-    if (entry->key && entry->key != &TOMBSTONE) {
+    if (entry->key.data && entry->key.data != &TOMBSTONE) {
       size_t new_idx = hash(entry->key, db->capacity);
       for (size_t j = 0; j < db->capacity; j++) {
         size_t realloc_idx = ((new_idx + j) & (db->capacity - 1));
 
         kv_entry_t *new_entry = &db->entries[realloc_idx];
 
-        if (new_entry->key == NULL) {
+        if (new_entry->key.data == NULL) {
           new_entry->key = entry->key;
           new_entry->value = entry->value;
           db->count++;
@@ -105,7 +105,8 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     }
   }
 
-  size_t idx = hash(key, db->capacity);
+  string_slice_t slice_key = convert_string(key);
+  size_t idx = hash(slice_key, db->capacity);
 
   kv_entry_t *target = NULL;
 
@@ -116,22 +117,25 @@ int kv_put(kv_t *db, const char *key, const char *value) {
 
     // if a tombstone is found before a key, take a note of it and
     // keep probing.
-    if (entry->key == &TOMBSTONE && !target) {
+    if (entry->key.data == &TOMBSTONE && !target) {
       target = entry;
     }
 
     // if key already set, update value
-    if (entry->key && entry->key != &TOMBSTONE && !strcmp(entry->key, key)) {
-      char *new_value = strdup(value);
-      if (!new_value)
+    if (entry->key.data && entry->key.data != &TOMBSTONE &&
+        !string_compare(slice_key, entry->key)) {
+      string_slice_t new_value = copy_string(value);
+      if (new_value.data == NULL || new_value.length == 0) {
         return -1;
-      free(entry->value);
+      }
+      // TODO: check how to free these string slices
+      string_free(&entry->value);
       entry->value = new_value;
       return 0;
     }
 
     // arrive in slot that is empty
-    if (!entry->key) {
+    if (entry->key.data == NULL) {
       if (!target) {
         target = entry;
       }
@@ -140,14 +144,16 @@ int kv_put(kv_t *db, const char *key, const char *value) {
   }
 
   if (target) {
-    char *new_key = strdup(key);
-    char *new_value = strdup(value);
-    if (!new_key || !new_value) {
-      free(new_key);
-      free(new_value);
+    string_slice_t new_key = copy_string(key);
+    string_slice_t new_value = copy_string(value);
+    if (new_key.data == NULL || new_key.length == 0 || new_value.data == NULL ||
+        new_value.length == 0) {
+      // TODO: check how to actually free this
+      string_free(&new_key);
+      string_free(&new_value);
       return -1;
     }
-    if (target->key == (char *)&TOMBSTONE) {
+    if (target->key.data == (char *)&TOMBSTONE) {
       db->tombstone_count--;
     }
     target->key = new_key;
@@ -164,11 +170,14 @@ int kv_put(kv_t *db, const char *key, const char *value) {
 //  - database: the database we need the pair from.
 //  - key: the key for the kv pair we're looking for.
 // returns: the value associated with the key.
-char *kv_get(kv_t *db, const char *key) {
-  if (!db || !key)
-    return NULL;
+string_slice_t kv_get(kv_t *db, const char *key) {
+  string_slice_t null_entry = {.data = NULL, .length = 0};
 
-  size_t start_idx = hash(key, db->capacity);
+  if (!db || !key)
+    return null_entry;
+
+  string_slice_t slice_key = convert_string(key);
+  size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
 
@@ -176,15 +185,16 @@ char *kv_get(kv_t *db, const char *key) {
 
     kv_entry_t *entry = &db->entries[real_idx];
 
-    if (entry->key && entry->key != &TOMBSTONE && !strcmp(entry->key, key)) {
+    if (entry->key.data && entry->key.data != &TOMBSTONE &&
+        string_compare(slice_key, entry->key) == 0) {
       return entry->value;
     }
 
-    if (entry->key == NULL) {
-      return NULL;
+    if (entry->key.data == NULL) {
+      return null_entry;
     }
   }
-  return NULL;
+  return null_entry;
 }
 
 // fn kv_delete
@@ -197,20 +207,24 @@ int kv_delete(kv_t *db, const char *key) {
   if (!db || !key)
     return -1;
 
-  size_t start_idx = hash(key, db->capacity);
+  string_slice_t slice_key = convert_string(key);
+  size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
 
     size_t real_idx = (start_idx + i) % db->capacity;
     kv_entry_t *entry = &db->entries[real_idx];
 
-    if (entry->key && entry->key != &TOMBSTONE && !strcmp(entry->key, key)) {
-      free(entry->key);
-      free(entry->value);
+    if (entry->key.data && entry->key.data != &TOMBSTONE &&
+        string_compare(slice_key, entry->key) == 0) {
+      string_free(&entry->key);
+      string_free(&entry->value);
       db->count--;
       db->tombstone_count++;
-      entry->key = (char *)&TOMBSTONE;
-      entry->value = NULL;
+      entry->key.data = (char *)&TOMBSTONE;
+      entry->key.length = 0;
+      entry->value.data = NULL;
+      entry->value.length = 0;
       if ((db->count < lower_threshold * db->capacity) &&
           db->capacity > minimum_db_capacity) {
         kv_resize(db);
@@ -218,7 +232,7 @@ int kv_delete(kv_t *db, const char *key) {
       return 0;
     }
 
-    if (!entry->key) {
+    if (entry->key.data == NULL) {
       return -1;
     }
   }
@@ -237,11 +251,13 @@ int kv_free(kv_t *db) {
 
     kv_entry_t *entry = &db->entries[i];
 
-    if (entry->key && entry->key != &TOMBSTONE) {
-      free(entry->value);
-      free(entry->key);
-      entry->value = NULL;
-      entry->key = NULL;
+    if (entry->key.data && entry->key.data != &TOMBSTONE) {
+      string_free(&entry->value);
+      string_free(&entry->key);
+      entry->value.data = NULL;
+      entry->value.length = 0;
+      entry->key.data = NULL;
+      entry->key.length = 0;
       db->count--;
     }
   }

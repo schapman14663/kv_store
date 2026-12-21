@@ -1,4 +1,5 @@
 #include "helper_funcs.h"
+#include "kv.h"
 #include <string.h>
 
 int slice_len(const char *string) {
@@ -31,4 +32,24 @@ string_slice_t copy_string(const char *string) {
 
   return (string_slice_t){.data = safe_slice,
                           .length = converted_string.length};
+}
+
+int string_compare(string_slice_t str, string_slice_t entry) {
+  if (str.data == NULL || entry.data == NULL || str.length != entry.length) {
+    return -1;
+  }
+  if (entry.length == str.length) {
+    return memcmp(entry.data, str.data, str.length);
+  } else {
+    return -1;
+  }
+}
+
+void string_free(string_slice_t *str) {
+  if (str == NULL) {
+    return;
+  }
+  free((void *)str->data);
+  str->data = NULL;
+  str->length = 0;
 }
