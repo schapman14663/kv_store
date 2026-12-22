@@ -25,8 +25,10 @@ void test_kv_init(void) {
     TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
     TEST_ASSERT_NOT_NULL(test_table->entries);
     for (size_t j = 0; j < test_table->capacity; j++) {
-      TEST_ASSERT_NULL(test_table->entries[j].key);
-      TEST_ASSERT_NULL(test_table->entries[j].value);
+      TEST_ASSERT_NULL(test_table->entries[j].key.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].key.length);
+      TEST_ASSERT_NULL(test_table->entries[j].value.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].value.length);
     }
     kv_free(test_table);
   }
@@ -48,8 +50,10 @@ void test_kv_init(void) {
     TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
     TEST_ASSERT_NOT_NULL(test_table->entries);
     for (size_t j = 0; j < test_table->capacity; j++) {
-      TEST_ASSERT_NULL(test_table->entries[j].key);
-      TEST_ASSERT_NULL(test_table->entries[j].value);
+      TEST_ASSERT_NULL(test_table->entries[j].key.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].key.length);
+      TEST_ASSERT_NULL(test_table->entries[j].value.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].value.length);
     }
     kv_free(test_table);
   }
@@ -70,8 +74,10 @@ void test_kv_init(void) {
     TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
     TEST_ASSERT_NOT_NULL(test_table->entries);
     for (size_t j = 0; j < test_table->capacity; j++) {
-      TEST_ASSERT_NULL(test_table->entries[j].key);
-      TEST_ASSERT_NULL(test_table->entries[j].value);
+      TEST_ASSERT_NULL(test_table->entries[j].key.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].key.length);
+      TEST_ASSERT_NULL(test_table->entries[j].value.data);
+      TEST_ASSERT_EQUAL_UINT64(0, test_table->entries[j].value.length);
     }
     kv_free(test_table);
   }

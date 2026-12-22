@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -I$(INC)
+CFLAGS = -Wall -Wextra -I$(INC) -I$(TEST)
 LDFLAGS =
 LDLIBS =
 
