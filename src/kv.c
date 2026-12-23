@@ -125,10 +125,9 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     if (entry->key.data && entry->key.data != &TOMBSTONE &&
         !string_compare(slice_key, entry->key)) {
       string_slice_t new_value = copy_string(value);
-      if (new_value.data == NULL || new_value.length == 0) {
+      if (new_value.data == NULL) {
         return -1;
       }
-      // TODO: check how to free these string slices
       string_free(&entry->value);
       entry->value = new_value;
       return 0;
@@ -146,9 +145,7 @@ int kv_put(kv_t *db, const char *key, const char *value) {
   if (target) {
     string_slice_t new_key = copy_string(key);
     string_slice_t new_value = copy_string(value);
-    if (new_key.data == NULL || new_key.length == 0 || new_value.data == NULL ||
-        new_value.length == 0) {
-      // TODO: check how to actually free this
+    if (new_key.data == NULL || new_value.data == NULL) {
       string_free(&new_key);
       string_free(&new_value);
       return -1;

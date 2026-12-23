@@ -1,4 +1,5 @@
 #include "kv.h"
+#include "test_kv.h"
 #include "unity/unity.h"
 #include <string.h>
 
@@ -27,14 +28,17 @@ void test_kv_put() {
   strcpy(deep_key, "Something is wrong here...");
   strcpy(deep_val, "I'm only going to get this one chance");
 
-  TEST_ASSERT_EQUAL_STRING("deep_value", kv_get(test_table, "deep_key"));
-  TEST_ASSERT_NOT_EQUAL(deep_val, kv_get(test_table, "deep_key"));
-  TEST_ASSERT_NULL(kv_get(test_table, "Something is wrong here..."));
+  assert_slice_eq("deep_value", kv_get(test_table, "deep_key"));
+  TEST_ASSERT_NOT_EQUAL(deep_val, kv_get(test_table, "deep_key").data);
+
+  string_slice_t invalid_key = kv_get(test_table, "Something is wrong here...");
+  TEST_ASSERT_NULL(invalid_key.data);
+  TEST_ASSERT_EQUAL_UINT64(0, invalid_key.length);
 
   // overwrite testing
   kv_put(test_table, "deep_key", deep_val);
 
-  TEST_ASSERT_EQUAL_STRING(deep_val, kv_get(test_table, "deep_key"));
+  assert_slice_eq(deep_val, kv_get(test_table, "deep_key"));
   TEST_ASSERT_EQUAL_UINT64(3, test_table->count);
 
   // tombstone testing
@@ -51,15 +55,14 @@ void test_kv_put() {
 
   kv_put(test_table, "bA", "This just got overwritten");
 
-  TEST_ASSERT_EQUAL_STRING("This just got overwritten",
-                           kv_get(test_table, "bA"));
+  assert_slice_eq("This just got overwritten", kv_get(test_table, "bA"));
   TEST_ASSERT_EQUAL_UINT64(4, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(1, test_table->tombstone_count);
 
   // tombstone reuse test
   kv_put(test_table, "ab", "slot reused");
 
-  TEST_ASSERT_EQUAL_STRING("slot reused", kv_get(test_table, "ab"));
+  assert_slice_eq("slot reused", kv_get(test_table, "ab"));
   TEST_ASSERT_EQUAL_UINT64(5, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
 
@@ -73,14 +76,13 @@ void test_kv_put() {
   kv_put(test_table, "MEGABYTE", "FOREVER");
   kv_put(test_table, "Fill", "Up");
 
-  TEST_ASSERT_EQUAL_STRING("now", kv_get(test_table, "resize"));
-  TEST_ASSERT_EQUAL_STRING("FOREVER", kv_get(test_table, "MEGABYTE"));
-  TEST_ASSERT_EQUAL_STRING("Up", kv_get(test_table, "Fill"));
-  TEST_ASSERT_EQUAL_STRING("TEST_VALUE", kv_get(test_table, ""));
-  TEST_ASSERT_EQUAL_STRING("", kv_get(test_table, "TEST_KEY"));
-  TEST_ASSERT_EQUAL_STRING(deep_val, kv_get(test_table, "deep_key"));
-  TEST_ASSERT_EQUAL_STRING("This just got overwritten",
-                           kv_get(test_table, "bA"));
+  assert_slice_eq("now", kv_get(test_table, "resize"));
+  assert_slice_eq("FOREVER", kv_get(test_table, "MEGABYTE"));
+  assert_slice_eq("Up", kv_get(test_table, "Fill"));
+  assert_slice_eq("TEST_VALUE", kv_get(test_table, ""));
+  assert_slice_eq("", kv_get(test_table, "TEST_KEY"));
+  assert_slice_eq(deep_val, kv_get(test_table, "deep_key"));
+  assert_slice_eq("This just got overwritten", kv_get(test_table, "bA"));
   TEST_ASSERT_EQUAL_UINT64(7, test_table->count);
   TEST_ASSERT_EQUAL_UINT64(0, test_table->tombstone_count);
   TEST_ASSERT_EQUAL_UINT64(16, test_table->capacity);

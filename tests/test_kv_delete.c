@@ -1,4 +1,5 @@
 #include "kv.h"
+#include "test_kv.h"
 #include "unity/unity.h"
 #include "unity/unity_internals.h"
 #include <stdio.h>
@@ -46,7 +47,7 @@ void test_kv_delete(void) {
 
   // test deletion of an empty string key
   kv_put(test_table, "", "empty string");
-  TEST_ASSERT_EQUAL_STRING("empty string", kv_get(test_table, ""));
+  assert_slice_eq("empty string", kv_get(test_table, ""));
   TEST_ASSERT_EQUAL_INT64(0, kv_delete(test_table, ""));
 
   // test clusters input
@@ -55,11 +56,11 @@ void test_kv_delete(void) {
   kv_put(test_table, "c ", "cluster_test_3");
   kv_delete(test_table, "aB");
 
-  TEST_ASSERT_EQUAL_STRING("cluster_test_1", kv_get(test_table, "ab"));
+  assert_slice_eq("cluster_test_1", kv_get(test_table, "ab"));
   TEST_ASSERT_EQUAL_INT64(15, test_table->count);
   TEST_ASSERT_EQUAL_INT64(3, test_table->tombstone_count);
 
-  TEST_ASSERT_EQUAL_STRING("cluster_test_3", kv_get(test_table, "c "));
+  assert_slice_eq("cluster_test_3", kv_get(test_table, "c "));
   TEST_ASSERT_EQUAL_INT64(15, test_table->count);
   TEST_ASSERT_EQUAL_INT64(3, test_table->tombstone_count);
 
