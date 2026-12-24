@@ -72,18 +72,72 @@ void test_kv_delete(void) {
   TEST_ASSERT_EQUAL_INT64(13, test_table->count);
   TEST_ASSERT_EQUAL_INT64(5, test_table->tombstone_count);
 
-  //
-  // TODO: test: input a pair that have matching hashes that loop round from
+  // test a cluster of entries that have matching hashes that loop round from
   // capacity - 1 to entry[0] then delete the key at entry[0] to ensure probing
   // wraps round
-  //
-  //
-  // TODO: test: test like in kv_get for "full" table
-  //
-  // TODO: test: downward resizing, go up to a size 128 capacity, then bring it
+  kv_t *wrap_table = kv_init(8);
+  TEST_ASSERT_EQUAL_INT64(0, kv_put(wrap_table, "aa", "slot_7"));
+  TEST_ASSERT_EQUAL_INT64(0, kv_put(wrap_table, "ai", "slot_0"));
+  TEST_ASSERT_EQUAL_INT64(0, kv_put(wrap_table, "aq", "slot_1"));
+
+  TEST_ASSERT_EQUAL_INT64(0, kv_delete(wrap_table, "ai"));
+  assert_slice_eq("slot_1", kv_get(wrap_table, "aq"));
+  TEST_ASSERT_EQUAL_INT64(0, kv_delete(wrap_table, "aq"));
+  TEST_ASSERT_NULL(kv_get(wrap_table, "aq").data);
+  TEST_ASSERT_EQUAL_UINT64(1, wrap_table->count);
+  TEST_ASSERT_EQUAL_UINT64(2, wrap_table->tombstone_count);
+
+  // test full tombstone table, verify that kv_delete scans all slots and
+  // returns -1, this test is very similar to the similar test in 'test_kv_get'
+  kv_t *full_table = kv_init(8);
+  kv_put(full_table, "seed", "value");
+  kv_delete(full_table, "seed");
+
+  const char *tombstone_ptr = NULL;
+  for (size_t i = 0; i < full_table->capacity; i++) {
+    if (full_table->entries[i].key.data != NULL) {
+      tombstone_ptr = full_table->entries[i].key.data;
+      break;
+    }
+  }
+  TEST_ASSERT_NOT_NULL(tombstone_ptr);
+
+  for (size_t i = 0; i < full_table->capacity; i++) {
+    full_table->entries[i].key.data = tombstone_ptr;
+    full_table->entries[i].key.length = 0;
+    full_table->entries[i].value.data = NULL;
+    full_table->entries[i].value.length = 0;
+  }
+  full_table->tombstone_count = full_table->capacity;
+
+  TEST_ASSERT_EQUAL_INT64(-1, kv_delete(full_table, "missing"));
+  TEST_ASSERT_EQUAL_UINT64(0, full_table->count);
+  TEST_ASSERT_EQUAL_UINT64(8, full_table->tombstone_count);
+
+  // test downward resizing, go up to a size 128 capacity, then bring it
   // back down to table with few enough entries to trigger the resize that fails
   // due to being capacigty 8 already
+  kv_t *shrink_table = kv_init(8);
+  for (int i = 0; i < 45; i++) {
+    char key[32];
+    char value[32];
+    snprintf(key, sizeof(key), "shrink_%d", i);
+    snprintf(value, sizeof(value), "val_%d", i);
+    TEST_ASSERT_EQUAL_INT64(0, kv_put(shrink_table, key, value));
+  }
+  TEST_ASSERT_EQUAL_UINT64(128, shrink_table->capacity);
 
-  // free the table!
+  for (int i = 0; i < 45; i++) {
+    char key[32];
+    snprintf(key, sizeof(key), "shrink_%d", i);
+    TEST_ASSERT_EQUAL_INT64(0, kv_delete(shrink_table, key));
+  }
+  TEST_ASSERT_EQUAL_UINT64(0, shrink_table->count);
+  TEST_ASSERT_EQUAL_UINT64(8, shrink_table->capacity);
+
+  // free the tables!
   kv_free(test_table);
+  kv_free(wrap_table);
+  kv_free(full_table);
+  kv_free(shrink_table);
 }
