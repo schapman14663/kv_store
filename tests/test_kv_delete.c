@@ -118,7 +118,7 @@ void test_kv_delete(void) {
   // back down to table with few enough entries to trigger the resize that fails
   // due to being capacigty 8 already
   kv_t *shrink_table = kv_init(8);
-  for (int i = 0; i < 45; i++) {
+  for (int i = 0; i < 46; i++) {
     char key[32];
     char value[32];
     snprintf(key, sizeof(key), "shrink_%d", i);
@@ -127,7 +127,7 @@ void test_kv_delete(void) {
   }
   TEST_ASSERT_EQUAL_UINT64(128, shrink_table->capacity);
 
-  for (int i = 0; i < 45; i++) {
+  for (int i = 0; i < 46; i++) {
     char key[32];
     snprintf(key, sizeof(key), "shrink_%d", i);
     TEST_ASSERT_EQUAL_INT64(0, kv_delete(shrink_table, key));
