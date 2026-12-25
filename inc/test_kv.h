@@ -20,5 +20,6 @@ void test_kv_init(void);
 void test_kv_put(void);
 void test_kv_get(void);
 void test_kv_delete(void);
+void test_binary_slices(void);
 
 #endif

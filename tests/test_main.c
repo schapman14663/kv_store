@@ -14,4 +14,5 @@ int main() {
   RUN_TEST(test_kv_put);
   RUN_TEST(test_kv_get);
   RUN_TEST(test_kv_delete);
+  RUN_TEST(test_binary_slices);
 }
