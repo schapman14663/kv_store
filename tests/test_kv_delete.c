@@ -2,6 +2,7 @@
 #include "test_kv.h"
 #include "unity/unity.h"
 #include "unity/unity_internals.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -93,7 +94,7 @@ void test_kv_delete(void) {
   kv_put(full_table, "seed", "value");
   kv_delete(full_table, "seed");
 
-  const char *tombstone_ptr = NULL;
+  const uint8_t *tombstone_ptr = NULL;
   for (size_t i = 0; i < full_table->capacity; i++) {
     if (full_table->entries[i].key.data != NULL) {
       tombstone_ptr = full_table->entries[i].key.data;

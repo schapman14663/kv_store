@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char TOMBSTONE;
+static const uint8_t TOMBSTONE;
 static const int minimum_db_capacity = 8;
 static const float upper_threshold = 0.7;
 static const float lower_threshold = 0.2;
@@ -94,8 +94,8 @@ static kv_t *kv_resize(kv_t *db) {
 //   - value: a pointer to the value itself
 // returns: 0 on success
 // returns -1, returns -2 on full database.
-int kv_put(kv_t *db, const char *key, const char *value) {
-  if (!db || !key || !value)
+int kv_put_slice(kv_t *db, string_slice_t key, string_slice_t value) {
+  if (!db || !key.data || !value.data)
     return -1;
 
   // resize database when approaching max capacity
@@ -105,7 +105,7 @@ int kv_put(kv_t *db, const char *key, const char *value) {
     }
   }
 
-  string_slice_t slice_key = convert_string(key);
+  string_slice_t slice_key = key;
   size_t idx = hash(slice_key, db->capacity);
 
   kv_entry_t *target = NULL;
@@ -150,7 +150,7 @@ int kv_put(kv_t *db, const char *key, const char *value) {
       string_free(&new_value);
       return -1;
     }
-    if (target->key.data == (char *)&TOMBSTONE) {
+    if (target->key.data == &TOMBSTONE) {
       db->tombstone_count--;
     }
     target->key = new_key;
@@ -167,13 +167,13 @@ int kv_put(kv_t *db, const char *key, const char *value) {
 //  - database: the database we need the pair from.
 //  - key: the key for the kv pair we're looking for.
 // returns: the value associated with the key.
-string_slice_t kv_get(kv_t *db, const char *key) {
+string_slice_t kv_get_slice(kv_t *db, string_slice_t key) {
   string_slice_t null_entry = {.data = NULL, .length = 0};
 
-  if (!db || !key)
+  if (!db || !key.data)
     return null_entry;
 
-  string_slice_t slice_key = convert_string(key);
+  string_slice_t slice_key = key;
   size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
@@ -200,11 +200,11 @@ string_slice_t kv_get(kv_t *db, const char *key) {
 //  - key: the key to delete
 // returns: confirmation that the entry has been deleted
 // and a tombstone has been created in its place.
-int kv_delete(kv_t *db, const char *key) {
-  if (!db || !key)
+int kv_delete_slice(kv_t *db, string_slice_t key) {
+  if (!db || !key.data)
     return -1;
 
-  string_slice_t slice_key = convert_string(key);
+  string_slice_t slice_key = key;
   size_t start_idx = hash(slice_key, db->capacity);
 
   for (size_t i = 0; i < db->capacity; i++) {
@@ -218,7 +218,7 @@ int kv_delete(kv_t *db, const char *key) {
       string_free(&entry->value);
       db->count--;
       db->tombstone_count++;
-      entry->key.data = (char *)&TOMBSTONE;
+      entry->key.data = &TOMBSTONE;
       entry->key.length = 0;
       entry->value.data = NULL;
       entry->value.length = 0;

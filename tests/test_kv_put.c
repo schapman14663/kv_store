@@ -29,7 +29,8 @@ void test_kv_put() {
   strcpy(deep_val, "I'm only going to get this one chance");
 
   assert_slice_eq("deep_value", kv_get(test_table, "deep_key"));
-  TEST_ASSERT_NOT_EQUAL(deep_val, kv_get(test_table, "deep_key").data);
+  TEST_ASSERT_NOT_EQUAL((const uint8_t *)deep_val,
+                        kv_get(test_table, "deep_key").data);
 
   string_slice_t invalid_key = kv_get(test_table, "Something is wrong here...");
   TEST_ASSERT_NULL(invalid_key.data);

@@ -67,7 +67,7 @@ void test_kv_get(void) {
   kv_delete(test_table, "c ");
   kv_delete(test_table, "");
 
-  const char *tombstone_ptr = NULL;
+  const uint8_t *tombstone_ptr = NULL;
   for (size_t i = 0; i < test_table->capacity; i++) {
     if (test_table->entries[i].key.data != NULL) {
       tombstone_ptr = test_table->entries[i].key.data;
